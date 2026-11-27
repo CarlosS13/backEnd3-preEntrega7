@@ -1,12 +1,16 @@
+import fs from "node:fs/promises";
 import userRepository from "../repositories/user.repository.js";
 import {
   ConflictError,
   NotFoundError,
   ValidationError,
+  AppError,
 } from "../errors/AppError.js";
 import { ERROR_CODES } from "../errors/errorDictionary.js";
 import { USER_ROLES, USER_STATUS } from "../utils/constants.js";
 import logger from "../config/logger.js";
+
+const ALLOWED_USER_DOC_TYPES = new Set(["DNI", "PASSPORT", "LICENSE", "PROOF_OF_ADDRESS"]);
 
 class UserService {
   async listUsers() {
@@ -70,6 +74,56 @@ class UserService {
     const updated = await userRepository.updateById(id, { role });
     logger.info(`Rol actualizado para usuario id=${id} -> ${role}`);
     return updated;
+  }
+
+  async uploadDocument(userId, file, rawDocType) {
+    const documentType = String(rawDocType || "").trim().toUpperCase();
+
+    if (!documentType || !ALLOWED_USER_DOC_TYPES.has(documentType)) {
+      if (file?.path) await fs.unlink(file.path).catch(() => {});
+      logger.warning(
+        `Tipo de documento inválido para usuario id=${userId}: documentType=${rawDocType}`
+      );
+      throw new ValidationError(
+        `Tipo de documento inválido. Valores permitidos: ${Array.from(ALLOWED_USER_DOC_TYPES).join(", ")}`,
+        { field: "documentType" }
+      );
+    }
+
+    if (!file) {
+      logger.warning(`Intento de subir documento sin archivo para usuario id=${userId}`);
+      throw new ValidationError("Debe adjuntar un archivo en el campo 'file'", {
+        field: "file",
+      });
+    }
+
+    await this.getUserById(userId);
+
+    const metadata = {
+      originalName: file.originalname,
+      fileName: file.filename,
+      path: file.path,
+      mimeType: file.mimetype,
+      size: file.size,
+      documentType,
+      uploadedAt: new Date(),
+    };
+
+    try {
+      const updatedUser = await userRepository.addDocument(userId, metadata);
+      logger.info(
+        `Documento ${documentType} subido para usuario id=${userId} (${file.filename})`
+      );
+      return { user: updatedUser, document: metadata };
+    } catch (error) {
+      if (file?.path) await fs.unlink(file.path).catch(() => {});
+      logger.error(`Error al guardar metadatos de documento para usuario id=${userId}: ${error.message}`);
+      throw new AppError(
+        ERROR_CODES.INTERNAL_ERROR,
+        "Error al guardar los metadatos del documento",
+        { reason: error.message }
+      );
+    }
   }
 }
 

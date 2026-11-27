@@ -8,6 +8,18 @@ class OrderRepository {
       .lean();
   }
 
+  async findById(id) {
+    return Order.findById(id).lean();
+  }
+
+  async attachReceipt(orderId, receiptMetadata) {
+    return Order.findByIdAndUpdate(
+      orderId,
+      { $set: { receipt: receiptMetadata } },
+      { new: true, runValidators: true }
+    ).lean();
+  }
+
   async insertMany(ordersData) {
     return Order.insertMany(ordersData, { ordered: true });
   }

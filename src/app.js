@@ -3,6 +3,7 @@ import swaggerUi from "swagger-ui-express";
 import { swaggerSpec } from "./config/swagger.js";
 import productRoutes from "./routes/product.routes.js";
 import userRoutes from "./routes/user.routes.js";
+import orderRoutes from "./routes/order.routes.js";
 import mockRoutes from "./routes/mock.routes.js";
 import logRoutes from "./routes/log.routes.js";
 import { errorHandler } from "./middlewares/errorHandler.js";
@@ -29,6 +30,7 @@ app.get("/health", (req, res) => {
 
 app.use("/api/products", productRoutes);
 app.use("/api/users", userRoutes);
+app.use("/api/orders", orderRoutes);
 app.use("/api/mocks", mockRoutes);
 app.use("/api/logs", logRoutes);
 

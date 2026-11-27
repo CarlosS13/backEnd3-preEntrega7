@@ -37,6 +37,19 @@ class UserController {
       next(error);
     }
   }
+
+  async uploadDocument(req, res, next) {
+    try {
+      const result = await userService.uploadDocument(
+        req.params.id,
+        req.file,
+        req.body?.documentType
+      );
+      res.status(HTTP_STATUS.CREATED).json({ data: result });
+    } catch (error) {
+      next(error);
+    }
+  }
 }
 
 export default new UserController();

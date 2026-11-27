@@ -1,7 +1,7 @@
 import { User } from "../models/User.js";
 import { USER_STATUS } from "../utils/constants.js";
 
-const SAFE_USER_PROJECTION = "name email role status createdAt updatedAt";
+const SAFE_USER_PROJECTION = "name email role status documents createdAt updatedAt";
 
 class UserRepository {
   async findAll({ includeInactive = false } = {}) {
@@ -34,6 +34,14 @@ class UserRepository {
     return User.findByIdAndUpdate(
       id,
       { $set: updateData },
+      { new: true, runValidators: true, projection: SAFE_USER_PROJECTION }
+    ).lean();
+  }
+
+  async addDocument(userId, documentMetadata) {
+    return User.findByIdAndUpdate(
+      userId,
+      { $push: { documents: documentMetadata } },
       { new: true, runValidators: true, projection: SAFE_USER_PROJECTION }
     ).lean();
   }

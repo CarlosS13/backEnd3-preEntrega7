@@ -22,6 +22,19 @@ const orderItemSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const receiptSchema = new mongoose.Schema(
+  {
+    originalName: { type: String, required: true, trim: true },
+    fileName: { type: String, required: true, trim: true },
+    path: { type: String, required: true, trim: true },
+    mimeType: { type: String, required: true, trim: true },
+    size: { type: Number, required: true, min: 0 },
+    documentType: { type: String, required: true, trim: true },
+    uploadedAt: { type: Date, default: Date.now },
+  },
+  { _id: false }
+);
+
 const orderSchema = new mongoose.Schema(
   {
     code: {
@@ -59,6 +72,10 @@ const orderSchema = new mongoose.Schema(
       type: String,
       required: true,
       trim: true,
+    },
+    receipt: {
+      type: receiptSchema,
+      default: null,
     },
   },
   {
